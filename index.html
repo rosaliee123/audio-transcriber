@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AudioScribe AI · 音频转文字与 AI 总结</title>
-    <meta name="description" content="高级简约风格的音频转文字与 AI 总结网页，支持上传音频、AI 摘要与相关播客推荐。" />
+    <meta name="description" content="高级极简风格的音频转文字、AI 总结与知识地图网页，支持推荐相似播客并分析知识盲区。" />
     <meta name="theme-color" content="#111111" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <script src="https://cdn.tailwindcss.com"></script>
@@ -39,15 +39,8 @@
 
       <main class="mx-auto max-w-7xl px-5 pb-10 pt-6 lg:px-8 lg:pb-14">
         <section class="hero-panel rounded-[34px] px-6 py-8 lg:px-8 lg:py-10">
-          <div class="max-w-3xl">
-            <p class="eyebrow">Minimal · Local-first · AI workflow</p>
-            <h2 class="mt-4 text-4xl font-extrabold leading-tight text-zinc-950 lg:text-5xl">上传音频，得到文字稿、摘要，以及主题相近的播客推荐。</h2>
-            <p class="mt-4 max-w-2xl text-sm leading-7 text-zinc-600 lg:text-base">保留最核心的功能：导入音频、转录、总结、推荐。界面更干净，结果更集中。</p>
-          </div>
-          <div class="mt-6 flex flex-wrap gap-2">
-            <span class="mono-chip">Transcribe</span>
-            <span class="mono-chip">Summarize</span>
-            <span class="mono-chip">Recommend</span>
+          <div class="max-w-4xl">
+            <h2 class="text-4xl font-extrabold leading-tight text-zinc-950 lg:text-5xl">上传音频，得到文字稿、摘要和知识地图。</h2>
           </div>
         </section>
 
@@ -56,10 +49,8 @@
             <section class="surface-card rounded-[30px] p-5 lg:p-6">
               <div class="flex items-center justify-between gap-3">
                 <div>
-                  <p class="section-label">INPUT</p>
                   <h3 class="section-title">导入音频</h3>
                 </div>
-                <span class="tiny-pill">mp3 / m4a / wav / aac / flac / ogg</span>
               </div>
 
               <div class="mt-5 space-y-4">
@@ -103,7 +94,7 @@
                 </button>
                 <button id="summarizeBtn" class="ghost-btn inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold">
                   <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
-                  重新总结
+                  重新分析
                 </button>
               </div>
             </section>
@@ -111,7 +102,6 @@
             <section class="surface-card rounded-[30px] p-5 lg:p-6">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p class="section-label">STATUS</p>
                   <h3 class="section-title">处理进度</h3>
                 </div>
                 <div class="flex items-center gap-3">
@@ -131,7 +121,6 @@
             <section class="surface-card rounded-[30px] p-5 lg:p-6">
               <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <p class="section-label">OUTPUT</p>
                   <h3 class="section-title">文字稿与总结</h3>
                 </div>
                 <div class="flex flex-wrap gap-2">
@@ -164,20 +153,66 @@
             <section class="surface-card rounded-[30px] p-5 lg:p-6">
               <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <p class="section-label">RECOMMEND</p>
-                  <h3 class="section-title">相关播客推荐</h3>
+                  <h3 class="section-title">知识地图与推荐分析</h3>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                  <button data-copy-target="recommendationOutput" class="ghost-btn">复制推荐</button>
-                  <button data-download-target="recommendation" class="ghost-btn">下载推荐</button>
+                  <button data-copy-target="recommendationOutput" class="ghost-btn">复制推荐分析</button>
+                  <button data-download-target="recommendation" class="ghost-btn">下载推荐分析</button>
                 </div>
               </div>
-              <div class="mt-5 result-panel">
-                <div class="flex items-center justify-between gap-3">
-                  <h4 class="text-base font-bold text-zinc-950">相似单集与节目</h4>
-                  <span id="recommendationMeta" class="text-xs font-semibold text-zinc-500">暂无结果</span>
+
+              <div class="mt-5 grid gap-5">
+                <section class="result-panel knowledge-map-panel">
+                  <div class="flex items-center justify-between gap-3">
+                    <h4 class="text-base font-bold text-zinc-950">知识地图</h4>
+                    <span id="knowledgeMapMeta" class="text-xs font-semibold text-zinc-500">暂无结果</span>
+                  </div>
+                  <div id="knowledgeMapCanvas" class="knowledge-map-canvas mt-4">
+                    <div class="knowledge-map-empty">等待分析</div>
+                  </div>
+                </section>
+
+                <div class="grid gap-5 xl:grid-cols-2">
+                  <section class="result-panel">
+                    <div class="flex items-center justify-between gap-3">
+                      <h4 class="text-base font-bold text-zinc-950">相似单集推荐</h4>
+                      <span id="episodesMeta" class="text-xs font-semibold text-zinc-500">暂无结果</span>
+                    </div>
+                    <div id="episodeRecommendations" class="cards-stack mt-4">
+                      <div class="empty-card">等待分析</div>
+                    </div>
+                  </section>
+
+                  <section class="result-panel">
+                    <div class="flex items-center justify-between gap-3">
+                      <h4 class="text-base font-bold text-zinc-950">类似播客推荐</h4>
+                      <span id="podcastsMeta" class="text-xs font-semibold text-zinc-500">暂无结果</span>
+                    </div>
+                    <div id="podcastRecommendations" class="cards-stack mt-4">
+                      <div class="empty-card">等待分析</div>
+                    </div>
+                  </section>
                 </div>
-                <textarea id="recommendationOutput" class="result-textarea recommendation-textarea mt-4" placeholder="完成转录后，AI 会根据音频主题推荐相似播客单集和类似节目。"></textarea>
+
+                <div class="grid gap-5 xl:grid-cols-[0.95fr_1.05fr]">
+                  <section class="result-panel">
+                    <div class="flex items-center justify-between gap-3">
+                      <h4 class="text-base font-bold text-zinc-950">对比与补充分析</h4>
+                      <span id="gapMeta" class="text-xs font-semibold text-zinc-500">暂无结果</span>
+                    </div>
+                    <div id="gapAnalysisPanel" class="analysis-panel mt-4">
+                      <div class="empty-card">等待分析</div>
+                    </div>
+                  </section>
+
+                  <section class="result-panel">
+                    <div class="flex items-center justify-between gap-3">
+                      <h4 class="text-base font-bold text-zinc-950">推荐分析文本版</h4>
+                      <span id="recommendationMeta" class="text-xs font-semibold text-zinc-500">暂无结果</span>
+                    </div>
+                    <textarea id="recommendationOutput" class="result-textarea recommendation-textarea mt-4" placeholder="完成分析后，这里会保留一份完整的推荐与知识对比文本。"></textarea>
+                  </section>
+                </div>
               </div>
             </section>
           </div>
@@ -192,9 +227,7 @@
       <div class="modal-card">
         <div class="flex items-start justify-between gap-4">
           <div>
-            <p class="section-label">SETTINGS</p>
             <h2 class="mt-1 text-2xl font-bold text-zinc-950">API 配置</h2>
-            <p class="mt-3 text-sm leading-7 text-zinc-600">配置只保存在当前浏览器，支持 OpenAI 兼容接口。</p>
           </div>
           <button id="closeSettingsBtn" class="ghost-btn !p-2">
             <span class="material-symbols-outlined text-[20px]">close</span>
@@ -207,7 +240,6 @@
               <span class="material-symbols-outlined">flash_on</span>
               <div>
                 <h3>一键预设</h3>
-                <p>先填常用组合，再补 API Key。</p>
               </div>
             </div>
             <div class="grid gap-3 md:grid-cols-2">
@@ -227,7 +259,6 @@
               <span class="material-symbols-outlined">mic_external_on</span>
               <div>
                 <h3>转录接口</h3>
-                <p>OpenAI `/audio/transcriptions` 兼容接口。</p>
               </div>
             </div>
             <div class="grid gap-4 md:grid-cols-2">
@@ -242,7 +273,6 @@
               <span class="material-symbols-outlined">psychology</span>
               <div>
                 <h3>总结 / 推荐接口</h3>
-                <p>OpenAI `/chat/completions` 兼容接口。</p>
               </div>
             </div>
             <div class="grid gap-4 md:grid-cols-2">
