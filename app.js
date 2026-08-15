@@ -9,6 +9,8 @@ const DOUBAO_ASR_SUBMIT_URL = 'https://openspeech.bytedance.com/api/v3/auc/bigmo
 const DOUBAO_ASR_QUERY_URL = 'https://openspeech.bytedance.com/api/v3/auc/bigmodel/query';
 const DOUBAO_ASR_RESOURCE_ID = 'volc.seedasr.auc';
 const DOUBAO_ASR_MODEL = 'bigmodel';
+const AUDIO_CHUNK_SIZE = 15 * 1024 * 1024;
+const LARGE_FILE_THRESHOLD = 20 * 1024 * 1024;
 
 const state = {
   selectedFile: null,
@@ -302,19 +304,55 @@ async function queryDoubaoAsr(requestId) {
   throw new Error('豆包转录超时，请稍后重试。');
 }
 
-async function transcribeWithDoubao(fileOrUrl) {
-  let audioSource;
-  if (typeof fileOrUrl === 'string') {
-    audioSource = { url: fileOrUrl, format: getAudioFormat(fileOrUrl) };
-  } else {
-    const base64 = await fileToBase64(fileOrUrl);
-    audioSource = {
-      data: base64,
-      format: getAudioFormat(fileOrUrl.name, fileOrUrl.type),
-    };
-  }
+async function transcribeAudioSource(audioSource) {
   const requestId = await submitDoubaoAsr(audioSource);
   return queryDoubaoAsr(requestId);
+}
+
+function makeAudioChunk(file, index, start, end) {
+  const blob = file.slice(start, end, file.type || 'application/octet-stream');
+  const extension = getAudioFormat(file.name, file.type);
+  return new File([blob], `${file.name || 'audio'}-part-${index + 1}.${extension}`, { type: file.type || 'application/octet-stream' });
+}
+
+async function transcribeFileInChunks(file) {
+  const total = Math.ceil(file.size / AUDIO_CHUNK_SIZE);
+  const transcripts = [];
+  log(`大文件模式：将音频切为 ${total} 段处理。`);
+
+  for (let index = 0; index < total; index += 1) {
+    const start = index * AUDIO_CHUNK_SIZE;
+    const end = Math.min(file.size, start + AUDIO_CHUNK_SIZE);
+    const chunk = makeAudioChunk(file, index, start, end);
+    const base64 = await fileToBase64(chunk);
+    const audioSource = {
+      data: base64,
+      format: getAudioFormat(file.name, file.type),
+    };
+    const progress = Math.round(24 + (index / total) * 30);
+    setStatus(`正在转录第 ${index + 1}/${total} 段。`, '分段转录中', progress);
+    log(`提交第 ${index + 1}/${total} 段，大小 ${Math.round((chunk.size / 1024 / 1024) * 100) / 100} MB。`);
+    const text = await transcribeAudioSource(audioSource);
+    transcripts.push(`【第 ${index + 1} 段】\n${text}`);
+  }
+
+  return transcripts.join('\n\n');
+}
+
+async function transcribeWithDoubao(fileOrUrl) {
+  if (typeof fileOrUrl === 'string') {
+    return transcribeAudioSource({ url: fileOrUrl, format: getAudioFormat(fileOrUrl) });
+  }
+
+  if (fileOrUrl.size > LARGE_FILE_THRESHOLD) {
+    return transcribeFileInChunks(fileOrUrl);
+  }
+
+  const base64 = await fileToBase64(fileOrUrl);
+  return transcribeAudioSource({
+    data: base64,
+    format: getAudioFormat(fileOrUrl.name, fileOrUrl.type),
+  });
 }
 
 function buildSummaryPrompt(transcript) {
