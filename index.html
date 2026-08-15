@@ -237,54 +237,19 @@
         <div class="mt-6 grid gap-5">
           <section class="settings-section">
             <div class="section-head">
-              <span class="material-symbols-outlined">flash_on</span>
+              <span class="material-symbols-outlined">key</span>
               <div>
-                <h3>一键预设</h3>
+                <h3>豆包 API Key</h3>
               </div>
             </div>
-            <div class="grid gap-3 md:grid-cols-2">
-              <button type="button" class="preset-btn" data-preset="openai_openai">
-                <strong>OpenAI 全套</strong>
-                <span>Whisper + Chat Completions</span>
-              </button>
-              <button type="button" class="preset-btn" data-preset="openai_doubao">
-                <strong>Whisper + 豆包总结</strong>
-                <span>适合长音频整理与播客推荐</span>
-              </button>
-            </div>
-          </section>
-
-          <section class="settings-section">
-            <div class="section-head">
-              <span class="material-symbols-outlined">mic_external_on</span>
-              <div>
-                <h3>转录接口</h3>
-              </div>
-            </div>
-            <div class="grid gap-4 md:grid-cols-2">
-              <label class="field"><span>Base URL</span><input id="sttBaseUrl" type="url" placeholder="https://api.openai.com/v1" /></label>
-              <label class="field"><span>模型名</span><input id="sttModel" type="text" placeholder="whisper-1" /></label>
-              <label class="field md:col-span-2"><span>API Key</span><input id="sttApiKey" type="password" placeholder="sk-..." /></label>
-            </div>
-          </section>
-
-          <section class="settings-section">
-            <div class="section-head">
-              <span class="material-symbols-outlined">psychology</span>
-              <div>
-                <h3>总结 / 推荐接口</h3>
-              </div>
-            </div>
-            <div class="grid gap-4 md:grid-cols-2">
-              <label class="field"><span>Base URL</span><input id="llmBaseUrl" type="url" placeholder="https://ark.cn-beijing.volces.com/api/v3" /></label>
-              <label class="field"><span>模型名</span><input id="llmModel" type="text" placeholder="doubao-seed-1-6" /></label>
-              <label class="field md:col-span-2"><span>API Key</span><input id="llmApiKey" type="password" placeholder="填写你自己的 Key" /></label>
+            <div class="grid gap-4">
+              <label class="field"><span>API Key</span><input id="doubaoApiKey" type="password" placeholder="ark-..." /></label>
             </div>
           </section>
         </div>
 
         <div class="mt-6 flex justify-end gap-3">
-          <button id="fillPresetBtn" class="ghost-btn">填入推荐默认值</button>
+          <button id="fillPresetBtn" class="ghost-btn">豆包全套</button>
           <button id="saveSettingsBtn" class="dark-btn rounded-full px-5 py-2.5 text-sm font-semibold text-white">保存设置</button>
         </div>
       </div>

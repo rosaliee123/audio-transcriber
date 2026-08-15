@@ -337,3 +337,104 @@ button,
     padding: 1.15rem;
   }
 }
+
+.knowledge-map-canvas {
+  min-height: 18rem;
+  border-radius: 1.3rem;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  background: linear-gradient(180deg, #ffffff, #f5f5f7);
+  padding: 1rem;
+}
+
+.knowledge-map-empty,
+.empty-card {
+  display: flex;
+  min-height: 6rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1.1rem;
+  color: #86868b;
+  font-size: 0.9rem;
+  background: rgba(255, 255, 255, 0.64);
+}
+
+.map-node {
+  border-radius: 1.1rem;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  background: rgba(255, 255, 255, 0.88);
+  padding: 0.9rem;
+}
+
+.map-node strong,
+.recommend-card strong,
+.gap-block strong {
+  display: block;
+  color: #111111;
+  font-size: 0.95rem;
+}
+
+.map-node span,
+.recommend-card span,
+.recommend-card em,
+.gap-block p {
+  margin-top: 0.35rem;
+  display: block;
+  color: #6e6e73;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  font-style: normal;
+}
+
+.map-node-center {
+  margin: 0 auto 1rem;
+  max-width: 20rem;
+  text-align: center;
+  background: #111111;
+  color: #ffffff;
+}
+
+.map-node-center strong {
+  color: #ffffff;
+}
+
+.map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.8rem;
+}
+
+.map-links {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.map-links span {
+  border-radius: 999px;
+  background: #f5f5f7;
+  padding: 0.45rem 0.7rem;
+  color: #6e6e73;
+  font-size: 0.78rem;
+}
+
+.cards-stack,
+.analysis-panel {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.recommend-card,
+.gap-block {
+  border-radius: 1.1rem;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  background: rgba(255, 255, 255, 0.8);
+  padding: 0.9rem;
+}
+
+.recommend-card p {
+  margin-top: 0.45rem;
+  color: #1d1d1f;
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
