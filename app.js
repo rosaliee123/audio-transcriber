@@ -1,0 +1,541 @@
+const STORAGE_KEY = 'podscribe_settings_v1';
+const RESULT_KEY = 'podscribe_result_v1';
+const PREFS_KEY = 'podscribe_preferences_v1';
+
+const PRESETS = {
+  openai_openai: {
+    sttBaseUrl: 'https://api.openai.com/v1',
+    sttModel: 'whisper-1',
+    llmBaseUrl: 'https://api.openai.com/v1',
+    llmModel: 'gpt-4o-mini',
+  },
+  openai_doubao: {
+    sttBaseUrl: 'https://api.openai.com/v1',
+    sttModel: 'whisper-1',
+    llmBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+    llmModel: 'doubao-seed-1-6',
+  },
+};
+
+const state = {
+  selectedFile: null,
+  transcript: '',
+  summary: '',
+  toastTimer: null,
+};
+
+const els = {
+  openSettingsBtn: document.getElementById('openSettingsBtn'),
+  closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+  settingsModal: document.getElementById('settingsModal'),
+  saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+  fillPresetBtn: document.getElementById('fillPresetBtn'),
+  clearCacheBtn: document.getElementById('clearCacheBtn'),
+  audioFileInput: document.getElementById('audioFileInput'),
+  audioUrlInput: document.getElementById('audioUrlInput'),
+  fileMeta: document.getElementById('fileMeta'),
+  transcriptionLanguage: document.getElementById('transcriptionLanguage'),
+  summaryStyle: document.getElementById('summaryStyle'),
+  transcribeBtn: document.getElementById('transcribeBtn'),
+  summarizeBtn: document.getElementById('summarizeBtn'),
+  transcriptOutput: document.getElementById('transcriptOutput'),
+  summaryOutput: document.getElementById('summaryOutput'),
+  transcriptMeta: document.getElementById('transcriptMeta'),
+  summaryMeta: document.getElementById('summaryMeta'),
+  storageState: document.getElementById('storageState'),
+  statusBadge: document.getElementById('statusBadge'),
+  statusText: document.getElementById('statusText'),
+  progressBar: document.getElementById('progressBar'),
+  logPanel: document.getElementById('logPanel'),
+  sttBaseUrl: document.getElementById('sttBaseUrl'),
+  sttModel: document.getElementById('sttModel'),
+  sttApiKey: document.getElementById('sttApiKey'),
+  llmBaseUrl: document.getElementById('llmBaseUrl'),
+  llmModel: document.getElementById('llmModel'),
+  llmApiKey: document.getElementById('llmApiKey'),
+  toast: document.getElementById('toast'),
+};
+
+function getPreferences() {
+  try {
+    return JSON.parse(localStorage.getItem(PREFS_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function savePreferences(prefs) {
+  localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+}
+
+function showToast(message) {
+  if (!els.toast) return;
+  if (state.toastTimer) {
+    clearTimeout(state.toastTimer);
+  }
+  els.toast.textContent = message;
+  els.toast.classList.remove('hidden');
+  state.toastTimer = setTimeout(() => {
+    els.toast.classList.add('hidden');
+  }, 2200);
+}
+
+function getSettings() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveSettings(settings) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+}
+
+function saveResult() {
+  const payload = {
+    transcript: state.transcript,
+    summary: state.summary,
+    fileName: state.selectedFile?.name || '',
+    audioUrl: els.audioUrlInput.value.trim(),
+    updatedAt: new Date().toISOString(),
+  };
+  localStorage.setItem(RESULT_KEY, JSON.stringify(payload));
+  refreshStorageState();
+}
+
+function loadResult() {
+  try {
+    return JSON.parse(localStorage.getItem(RESULT_KEY)) || null;
+  } catch {
+    return null;
+  }
+}
+
+function refreshStorageState() {
+  const last = loadResult();
+  if (!last?.updatedAt) {
+    els.storageState.textContent = '未检测到最近结果';
+    return;
+  }
+  const timeText = new Date(last.updatedAt).toLocaleString('zh-CN');
+  els.storageState.textContent = `最近保存：${timeText}`;
+}
+
+function renderCachedResult() {
+  const cached = loadResult();
+  if (!cached) return;
+  state.transcript = cached.transcript || '';
+  state.summary = cached.summary || '';
+  els.transcriptOutput.value = state.transcript;
+  els.summaryOutput.value = state.summary;
+  if (cached.audioUrl && !els.audioUrlInput.value) {
+    els.audioUrlInput.value = cached.audioUrl;
+  }
+  els.transcriptMeta.textContent = cached.fileName ? `来自：${cached.fileName}` : '来自最近一次缓存';
+  els.summaryMeta.textContent = cached.updatedAt ? `更新于 ${new Date(cached.updatedAt).toLocaleString('zh-CN')}` : '来自最近一次缓存';
+}
+
+function populatePreferencesForm() {
+  const prefs = getPreferences();
+  els.transcriptionLanguage.value = prefs.transcriptionLanguage || '';
+  els.summaryStyle.value = prefs.summaryStyle || 'balanced';
+  if (prefs.audioUrl) {
+    els.audioUrlInput.value = prefs.audioUrl;
+  }
+}
+
+function persistPreferences() {
+  savePreferences({
+    transcriptionLanguage: els.transcriptionLanguage.value.trim(),
+    summaryStyle: els.summaryStyle.value,
+    audioUrl: els.audioUrlInput.value.trim(),
+  });
+}
+
+function populateSettingsForm() {
+  const settings = getSettings();
+  els.sttBaseUrl.value = settings.sttBaseUrl || '';
+  els.sttModel.value = settings.sttModel || 'whisper-1';
+  els.sttApiKey.value = settings.sttApiKey || '';
+  els.llmBaseUrl.value = settings.llmBaseUrl || '';
+  els.llmModel.value = settings.llmModel || 'doubao-seed-1-6';
+  els.llmApiKey.value = settings.llmApiKey || '';
+}
+
+function openSettings() {
+  populateSettingsForm();
+  els.settingsModal.classList.remove('hidden');
+}
+
+function closeSettings() {
+  els.settingsModal.classList.add('hidden');
+}
+
+function applyPreset(presetKey) {
+  const preset = PRESETS[presetKey];
+  if (!preset) return;
+  els.sttBaseUrl.value = preset.sttBaseUrl;
+  els.sttModel.value = preset.sttModel;
+  els.llmBaseUrl.value = preset.llmBaseUrl;
+  els.llmModel.value = preset.llmModel;
+  showToast('已填入预设，请再补充你自己的 API Key。');
+  log(`已应用预设：${presetKey}`);
+}
+
+function log(message) {
+  const line = document.createElement('div');
+  line.className = 'rounded-2xl bg-stone-50 px-3 py-2 text-sm text-stone-600';
+  line.textContent = `${new Date().toLocaleTimeString('zh-CN', { hour12: false })} · ${message}`;
+  els.logPanel.prepend(line);
+}
+
+function setStatus(text, badge, progress) {
+  els.statusText.textContent = text;
+  els.statusBadge.textContent = badge;
+  els.progressBar.style.width = `${progress}%`;
+}
+
+async function copyText(targetId) {
+  const value = els[targetId].value;
+  if (!value) {
+    showToast('当前还没有可复制的内容。');
+    return;
+  }
+  await navigator.clipboard.writeText(value);
+  const label = targetId === 'transcriptOutput' ? '文字稿' : '总结';
+  log(`已复制${label}。`);
+  showToast(`${label}已复制到剪贴板`);
+}
+
+function downloadText(target) {
+  const isTranscript = target === 'transcript';
+  const value = isTranscript ? els.transcriptOutput.value.trim() : els.summaryOutput.value.trim();
+  if (!value) {
+    showToast(`当前还没有可下载的${isTranscript ? '文字稿' : '总结'}。`);
+    return;
+  }
+  const blob = new Blob([value], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const prefix = isTranscript ? 'podscribe-transcript' : 'podscribe-summary';
+  const date = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  link.href = url;
+  link.download = `${prefix}-${date}.txt`;
+  link.click();
+  URL.revokeObjectURL(url);
+  log(`已下载${isTranscript ? '文字稿' : '总结'}。`);
+  showToast(`${isTranscript ? '文字稿' : '总结'}已开始下载`);
+}
+
+async function fetchAudioAsBlob(url) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`下载音频失败：HTTP ${response.status}`);
+  }
+  const contentType = response.headers.get('content-type') || 'audio/mpeg';
+  const blob = await response.blob();
+  return new File([blob], `remote-audio.${guessExtension(contentType, url)}`, { type: contentType });
+}
+
+function guessExtension(contentType, url) {
+  if (contentType.includes('wav')) return 'wav';
+  if (contentType.includes('x-m4a') || contentType.includes('mp4') || url.includes('.m4a')) return 'm4a';
+  if (contentType.includes('ogg')) return 'ogg';
+  return 'mp3';
+}
+
+function normalizeBaseUrl(url, path) {
+  const base = (url || '').trim().replace(/\/$/, '');
+  if (!base) throw new Error('请先在设置中填写接口 Base URL。');
+  return `${base}${path}`;
+}
+
+async function transcribeWithOpenAICompatible(file) {
+  const settings = getSettings();
+  if (!settings.sttApiKey || !settings.sttBaseUrl || !settings.sttModel) {
+    throw new Error('请先填写完整的转录接口设置。');
+  }
+
+  const form = new FormData();
+  form.append('file', file, file.name || 'audio.mp3');
+  form.append('model', settings.sttModel);
+
+  const language = els.transcriptionLanguage.value.trim();
+  if (language) {
+    form.append('language', language);
+  }
+
+  const endpoint = normalizeBaseUrl(settings.sttBaseUrl, '/audio/transcriptions');
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${settings.sttApiKey}`,
+    },
+    body: form,
+  });
+
+  const text = await response.text();
+  if (!response.ok) {
+    throw new Error(`转录失败：${text || response.status}`);
+  }
+
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error('转录接口返回了无法解析的内容。');
+  }
+
+  const transcript = data.text || data.result || data.transcript;
+  if (!transcript) {
+    throw new Error('接口返回成功，但没有拿到文字稿字段。');
+  }
+  return transcript.trim();
+}
+
+function buildSummaryPrompt(transcript) {
+  const style = els.summaryStyle.value;
+  const styleMap = {
+    balanced: '均衡、准确、适合回看长音频内容',
+    executive: '结论优先、便于快速决策和提炼观点',
+    creator: '更适合内容创作、选题拆解和标题灵感提炼',
+    study: '更适合学习记录、知识点整理和框架归纳',
+  };
+
+  return `你是一名专业内容编辑，请基于下面的音频文字稿输出中文总结。总结风格：${styleMap[style] || styleMap.balanced}。
+
+请严格按以下结构输出：
+【核心观点摘要】
+- 用 4 到 6 条要点总结关键信息
+
+【主要话题列表】
+- 列出 5 到 10 个主要话题，每个话题一句说明
+
+【金句 / 精彩片段】
+- 提取 5 条值得传播或有记忆点的原话或近似原话
+
+要求：
+1. 不要编造文字稿中没有的信息
+2. 如果文字稿有明显口语赘述，可以帮忙压缩表达
+3. 保留音频内容中有价值的观点冲突、数据、案例和方法论
+4. 输出必须是简体中文
+
+音频文字稿如下：
+${transcript}`;
+}
+
+async function summarizeWithOpenAICompatible(transcript) {
+  const settings = getSettings();
+  if (!settings.llmApiKey || !settings.llmBaseUrl || !settings.llmModel) {
+    throw new Error('请先填写完整的总结接口设置。');
+  }
+
+  const endpoint = normalizeBaseUrl(settings.llmBaseUrl, '/chat/completions');
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${settings.llmApiKey}`,
+    },
+    body: JSON.stringify({
+      model: settings.llmModel,
+      temperature: 0.3,
+      messages: [
+        {
+          role: 'system',
+          content: '你擅长把音频逐字稿整理成清晰、可复制、结构化的中文摘要。',
+        },
+        {
+          role: 'user',
+          content: buildSummaryPrompt(transcript),
+        },
+      ],
+    }),
+  });
+
+  const raw = await response.text();
+  if (!response.ok) {
+    throw new Error(`总结失败：${raw || response.status}`);
+  }
+
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    throw new Error('总结接口返回了无法解析的内容。');
+  }
+
+  const content = data?.choices?.[0]?.message?.content || data?.output_text || '';
+  if (!content) {
+    throw new Error('总结接口返回成功，但没有拿到内容。');
+  }
+  return content.trim();
+}
+
+async function resolveAudioInput() {
+  if (state.selectedFile) return state.selectedFile;
+  const url = els.audioUrlInput.value.trim();
+  if (!url) {
+    throw new Error('请先上传音频文件，或输入音频 URL。');
+  }
+  log('正在下载远程音频...');
+  return await fetchAudioAsBlob(url);
+}
+
+async function handleTranscribe() {
+  try {
+    persistPreferences();
+    setStatus('准备处理中...', '检查配置', 8);
+    log('开始校验配置与输入。');
+    const file = await resolveAudioInput();
+    setStatus('音频已就绪，开始转录。', '转录中', 32);
+    log(`已准备音频：${file.name}（${Math.round((file.size / 1024 / 1024) * 100) / 100} MB）`);
+
+    const transcript = await transcribeWithOpenAICompatible(file);
+    state.transcript = transcript;
+    els.transcriptOutput.value = transcript;
+    els.transcriptMeta.textContent = `${file.name} · ${transcript.length.toLocaleString('zh-CN')} 字符`;
+    setStatus('转录完成，正在生成总结。', '总结中', 68);
+    log('文字稿获取成功，开始调用大模型总结。');
+
+    const summary = await summarizeWithOpenAICompatible(transcript);
+    state.summary = summary;
+    els.summaryOutput.value = summary;
+    els.summaryMeta.textContent = `${summary.length.toLocaleString('zh-CN')} 字符`;
+    saveResult();
+    setStatus('已完成文字稿与总结生成。', '完成', 100);
+    log('本次任务完成，结果已写入 localStorage。');
+    showToast('文字稿与总结已生成');
+  } catch (error) {
+    console.error(error);
+    setStatus(error.message || '处理失败，请检查日志。', '失败', 100);
+    log(error.message || '发生未知错误。');
+    showToast(error.message || '处理失败，请检查配置与网络。');
+  }
+}
+
+async function handleSummarizeOnly() {
+  try {
+    persistPreferences();
+    const transcript = els.transcriptOutput.value.trim();
+    if (!transcript) {
+      throw new Error('当前没有可用于总结的文字稿，请先完成转录。');
+    }
+    setStatus('正在重新总结...', '总结中', 72);
+    log('开始基于现有文字稿重新生成总结。');
+    const summary = await summarizeWithOpenAICompatible(transcript);
+    state.transcript = transcript;
+    state.summary = summary;
+    els.summaryOutput.value = summary;
+    els.summaryMeta.textContent = `${summary.length.toLocaleString('zh-CN')} 字符`;
+    saveResult();
+    setStatus('总结已更新。', '完成', 100);
+    log('总结刷新完成。');
+    showToast('总结已刷新');
+  } catch (error) {
+    console.error(error);
+    setStatus(error.message || '总结失败。', '失败', 100);
+    log(error.message || '总结失败。');
+    showToast(error.message || '总结失败，请检查配置。');
+  }
+}
+
+function handleSaveSettings() {
+  const payload = {
+    sttBaseUrl: els.sttBaseUrl.value.trim(),
+    sttModel: els.sttModel.value.trim(),
+    sttApiKey: els.sttApiKey.value.trim(),
+    llmBaseUrl: els.llmBaseUrl.value.trim(),
+    llmModel: els.llmModel.value.trim(),
+    llmApiKey: els.llmApiKey.value.trim(),
+  };
+  saveSettings(payload);
+  persistPreferences();
+  log('API 设置已保存到浏览器本地。');
+  showToast('设置已保存');
+  closeSettings();
+  setStatus('设置已保存，可以开始处理音频。', '就绪', 12);
+}
+
+function fillPresets() {
+  applyPreset('openai_doubao');
+}
+
+function clearCache() {
+  if (!window.confirm('确认清空本地设置和缓存结果吗？')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(RESULT_KEY);
+  localStorage.removeItem(PREFS_KEY);
+  state.selectedFile = null;
+  state.transcript = '';
+  state.summary = '';
+  els.audioFileInput.value = '';
+  els.audioUrlInput.value = '';
+  els.transcriptOutput.value = '';
+  els.summaryOutput.value = '';
+  els.transcriptionLanguage.value = '';
+  els.summaryStyle.value = 'balanced';
+  els.fileMeta.textContent = '当前未选择文件';
+  els.transcriptMeta.textContent = '暂无结果';
+  els.summaryMeta.textContent = '暂无结果';
+  refreshStorageState();
+  setStatus('缓存已清空。', '待开始', 0);
+  log('已清空 localStorage 中的设置和结果。');
+  showToast('本地缓存已清空');
+}
+
+function bindEvents() {
+  els.openSettingsBtn.addEventListener('click', openSettings);
+  els.closeSettingsBtn.addEventListener('click', closeSettings);
+  els.settingsModal.addEventListener('click', (event) => {
+    if (event.target === els.settingsModal || event.target.classList.contains('modal-backdrop')) {
+      closeSettings();
+    }
+  });
+  els.saveSettingsBtn.addEventListener('click', handleSaveSettings);
+  els.fillPresetBtn.addEventListener('click', fillPresets);
+  els.clearCacheBtn.addEventListener('click', clearCache);
+  els.transcribeBtn.addEventListener('click', handleTranscribe);
+  els.summarizeBtn.addEventListener('click', handleSummarizeOnly);
+  els.transcriptionLanguage.addEventListener('change', persistPreferences);
+  els.summaryStyle.addEventListener('change', persistPreferences);
+  els.audioUrlInput.addEventListener('change', persistPreferences);
+
+  document.querySelectorAll('[data-preset]').forEach((button) => {
+    button.addEventListener('click', () => applyPreset(button.dataset.preset));
+  });
+
+  els.audioFileInput.addEventListener('change', (event) => {
+    const [file] = event.target.files || [];
+    state.selectedFile = file || null;
+    if (file) {
+      const sizeText = `${Math.round((file.size / 1024 / 1024) * 100) / 100} MB`;
+      els.fileMeta.textContent = `已选择：${file.name} · ${sizeText}`;
+      log(`已选择本地音频文件：${file.name}`);
+      setStatus('音频文件已选择，等待开始。', '已选文件', 10);
+      showToast('音频文件已就绪');
+    } else {
+      els.fileMeta.textContent = '当前未选择文件';
+    }
+  });
+
+  document.querySelectorAll('[data-copy-target]').forEach((button) => {
+    button.addEventListener('click', () => copyText(button.dataset.copyTarget));
+  });
+
+  document.querySelectorAll('[data-download-target]').forEach((button) => {
+    button.addEventListener('click', () => downloadText(button.dataset.downloadTarget));
+  });
+}
+
+function init() {
+  bindEvents();
+  refreshStorageState();
+  populatePreferencesForm();
+  renderCachedResult();
+  populateSettingsForm();
+  log('页面已加载，等待你开始。');
+}
+
+init();

@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AudioScribe AI · 全能音频转文字与 AI 总结</title>
+    <meta name="description" content="纯前端通用音频转写网页，支持上传常见音频文件或输入 URL，生成完整文字稿、核心摘要、主要话题与金句提炼。" />
+    <meta name="theme-color" content="#ec4899" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="bg-stone-50 text-stone-900">
+    <div class="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(244,114,182,0.18),_transparent_28%),radial-gradient(circle_at_right,_rgba(59,130,246,0.16),_transparent_24%),linear-gradient(180deg,_#fcfcfd,_#f5f3ff_40%,_#fafaf9)]">
+      <header class="mx-auto max-w-7xl px-6 pb-10 pt-8 lg:px-10">
+        <nav class="glass-panel flex items-center justify-between rounded-3xl px-5 py-4">
+          <div class="flex items-center gap-3">
+            <div class="brand-badge flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-lg shadow-fuchsia-200">
+              <span class="material-symbols-outlined text-[24px]">graphic_eq</span>
+            </div>
+            <div>
+              <p class="text-sm font-semibold tracking-[0.24em] text-fuchsia-600">AUDIOSCRIBE AI</p>
+              <h1 class="text-lg font-bold text-stone-900">全能音频转文字与 AI 总结</h1>
+            </div>
+          </div>
+          <button id="openSettingsBtn" class="inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/80 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:-translate-y-0.5 hover:bg-white">
+            <span class="material-symbols-outlined text-[18px]">settings</span>
+            API 设置
+          </button>
+        </nav>
+
+        <section class="mt-8 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+          <div class="hero-card relative overflow-hidden rounded-[32px] px-7 py-8 lg:px-10 lg:py-10">
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(255,255,255,0.52),_transparent_34%),radial-gradient(circle_at_bottom_right,_rgba(236,72,153,0.15),_transparent_26%)]"></div>
+            <div class="relative">
+              <div class="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-fuchsia-600 shadow-sm">
+                <span class="material-symbols-outlined text-[16px]">podcasts</span>
+                纯前端 · 本地存储 · 无需后端
+              </div>
+              <h2 class="mt-5 max-w-3xl text-4xl font-extrabold leading-tight text-stone-900 lg:text-5xl">
+                把任意常见音频快速变成可复制的文字稿、重点摘要和精彩片段。
+              </h2>
+              <p class="mt-5 max-w-2xl text-base leading-8 text-stone-700 lg:text-lg">
+                支持上传 mp3、m4a、wav、aac、flac、ogg 等常见音频，也支持粘贴可直链访问的音频 URL。你提供自己的 API Key，网页在浏览器里直接完成转录与总结，结果会自动保存在本地浏览器中。
+              </p>
+              <div class="mt-8 flex flex-wrap gap-3 text-sm">
+                <div class="info-chip">OpenAI / 兼容接口转录</div>
+                <div class="info-chip">豆包 / OpenAI 兼容大模型总结</div>
+                <div class="info-chip">一键复制全文与摘要</div>
+                <div class="info-chip">本地缓存最近一次处理结果</div>
+              </div>
+
+              <div class="mt-8 grid gap-3 md:grid-cols-3">
+                <article class="feature-mini-card">
+                  <p class="feature-mini-label">转录方式</p>
+                  <h3>上传文件 / 输入直链</h3>
+                  <p>适合课程录音、采访、会议、播客、语音备忘与各类内容复盘。</p>
+                </article>
+                <article class="feature-mini-card">
+                  <p class="feature-mini-label">总结输出</p>
+                  <h3>摘要 + 话题 + 金句</h3>
+                  <p>更适合内容编辑、选题拆解、学习笔记和知识沉淀。</p>
+                </article>
+                <article class="feature-mini-card">
+                  <p class="feature-mini-label">隐私方式</p>
+                  <h3>纯前端本地存储</h3>
+                  <p>配置写入 localStorage，不需要自建后端服务器。</p>
+                </article>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid gap-4">
+            <div class="glass-panel rounded-[28px] p-6">
+              <p class="text-sm font-semibold text-stone-500">工作流</p>
+              <div class="mt-4 grid gap-3">
+                <div class="step-card">
+                  <span>1</span>
+                  <div>
+                    <h3>输入音频</h3>
+                    <p>上传本地文件，或者粘贴可访问的音频直链 URL。</p>
+                  </div>
+                </div>
+                <div class="step-card">
+                  <span>2</span>
+                  <div>
+                    <h3>语音转文字</h3>
+                    <p>使用你填写的语音识别服务，把音频转成逐字稿。</p>
+                  </div>
+                </div>
+                <div class="step-card">
+                  <span>3</span>
+                  <div>
+                    <h3>AI 总结</h3>
+                    <p>自动提炼核心观点、话题列表与金句片段。</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-[28px] p-6">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-sm font-semibold text-stone-500">本地状态</p>
+                  <p id="storageState" class="mt-2 text-lg font-bold text-stone-900">未检测到最近结果</p>
+                </div>
+                <button id="clearCacheBtn" class="rounded-full border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-fuchsia-200 hover:text-fuchsia-600">清空缓存</button>
+              </div>
+              <p class="mt-3 text-sm leading-7 text-stone-600">API Key、模型配置、最近一次的文字稿和总结结果都会保存在当前浏览器的 localStorage 中，不会上传到你自己的服务器。</p>
+            </div>
+          </div>
+        </section>
+      </header>
+
+      <main class="mx-auto max-w-7xl px-6 pb-16 lg:px-10">
+        <section class="grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
+          <div class="glass-panel rounded-[32px] p-6 lg:p-7">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-sm font-semibold text-fuchsia-600">输入区</p>
+                <h2 class="mt-1 text-2xl font-bold text-stone-900">导入音频</h2>
+              </div>
+              <span class="rounded-full bg-fuchsia-50 px-3 py-1 text-xs font-semibold text-fuchsia-700">支持常见格式</span>
+            </div>
+
+            <div class="mt-6 grid gap-4">
+              <label class="upload-panel block cursor-pointer rounded-[28px] border-2 border-dashed border-fuchsia-200 p-6 transition hover:border-fuchsia-400 hover:bg-white/70">
+                <input id="audioFileInput" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg" class="hidden" />
+                <div class="flex flex-col items-center justify-center text-center">
+                  <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-fuchsia-100 text-fuchsia-600">
+                    <span class="material-symbols-outlined text-[28px]">upload_file</span>
+                  </div>
+                  <p class="text-lg font-bold text-stone-900">点击上传音频文件</p>
+                  <p class="mt-2 max-w-md text-sm leading-7 text-stone-600">适合本地保存的课程音频、采访录音、会议录音、播客下载文件等。大文件会直接在浏览器里上传到你配置的转录接口。</p>
+                  <p id="fileMeta" class="mt-4 text-sm font-medium text-fuchsia-700">当前未选择文件</p>
+                </div>
+              </label>
+
+              <div class="rounded-[28px] bg-white/80 p-5 shadow-sm ring-1 ring-white/70">
+                <label for="audioUrlInput" class="text-sm font-semibold text-stone-700">或输入音频 URL</label>
+                <input id="audioUrlInput" type="url" placeholder="https://media.example.com/audio.mp3" class="mt-3 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-900 outline-none transition focus:border-fuchsia-400 focus:bg-white" />
+                <p class="mt-3 text-xs leading-6 text-stone-500">说明：纯前端方案只能读取浏览器可直接访问且允许跨域的音频地址。如果链接本身是跳转页、鉴权页或受限资源，建议先下载音频再上传。</p>
+              </div>
+
+              <div class="rounded-[28px] bg-white/80 p-5 shadow-sm ring-1 ring-white/70">
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label for="transcriptionLanguage" class="text-sm font-semibold text-stone-700">转录语言提示</label>
+                    <input id="transcriptionLanguage" type="text" placeholder="例如：zh / 中文 / 留空自动识别" class="mt-3 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm outline-none transition focus:border-fuchsia-400 focus:bg-white" />
+                  </div>
+                  <div>
+                    <label for="summaryStyle" class="text-sm font-semibold text-stone-700">总结风格</label>
+                    <select id="summaryStyle" class="mt-3 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm outline-none transition focus:border-fuchsia-400 focus:bg-white">
+                      <option value="balanced">均衡总结</option>
+                      <option value="executive">偏结论导向</option>
+                      <option value="creator">偏内容创作导向</option>
+                      <option value="study">偏学习笔记导向</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+              <div class="mt-6 flex flex-wrap gap-3">
+                <button id="transcribeBtn" class="primary-btn inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-bold text-white shadow-lg shadow-fuchsia-200 transition hover:-translate-y-0.5">
+                  <span class="material-symbols-outlined text-[18px]">lyrics</span>
+                  开始转录
+                </button>
+                <button id="summarizeBtn" class="secondary-btn inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-bold text-stone-900 transition hover:-translate-y-0.5">
+                  <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+                  仅重新总结
+                </button>
+              </div>
+
+              <div class="mt-4 grid gap-3 md:grid-cols-2">
+                <div class="helper-card">
+                  <div class="flex items-center gap-2 text-sm font-semibold text-fuchsia-700">
+                    <span class="material-symbols-outlined text-[18px]">bolt</span>
+                    推荐组合
+                  </div>
+                  <p class="mt-2 text-sm leading-7 text-stone-600">转录用 Whisper 或兼容接口，总结用豆包兼容大模型，会比较适合长音频整理、会议纪要和内容复盘场景。</p>
+                </div>
+                <div class="helper-card">
+                  <div class="flex items-center gap-2 text-sm font-semibold text-fuchsia-700">
+                    <span class="material-symbols-outlined text-[18px]">warning</span>
+                    纯前端限制
+                  </div>
+                  <p class="mt-2 text-sm leading-7 text-stone-600">如果音频 URL 或接口不支持跨域，建议先把音频下载到本地后再上传。</p>
+                </div>
+              </div>
+
+              <div class="mt-6 rounded-[28px] bg-stone-900 px-5 py-4 text-stone-50 shadow-xl shadow-stone-200">
+                <div class="flex items-center gap-2 text-sm font-semibold text-fuchsia-200">
+                  <span class="material-symbols-outlined text-[18px]">info</span>
+                  使用建议
+                </div>
+                <p class="mt-2 text-sm leading-7 text-stone-200">如果你想用豆包做总结，可以在设置里把总结接口 Base URL 填成豆包兼容的 Chat Completions 地址，再填对应模型名。如果你想用 Whisper 或兼容接口做转录，填写转录接口 Base URL、模型名和 API Key 即可。</p>
+              </div>
+          </div>
+
+          <div class="grid gap-6">
+            <div class="glass-panel rounded-[32px] p-6 lg:p-7">
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p class="text-sm font-semibold text-fuchsia-600">处理进度</p>
+                  <h2 class="mt-1 text-2xl font-bold text-stone-900">状态与日志</h2>
+                </div>
+                <span id="statusBadge" class="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">待开始</span>
+              </div>
+              <div class="mt-5 progress-track overflow-hidden rounded-full bg-stone-100">
+                <div id="progressBar" class="progress-bar h-3 rounded-full"></div>
+              </div>
+              <p id="statusText" class="mt-4 text-sm font-medium text-stone-700">请先填写 API 设置，然后上传音频或输入 URL。</p>
+              <div id="logPanel" class="mt-4 max-h-52 overflow-auto rounded-[24px] bg-white/80 p-4 text-sm leading-7 text-stone-600 ring-1 ring-white/70"></div>
+            </div>
+
+            <div class="glass-panel rounded-[32px] p-6 lg:p-7">
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p class="text-sm font-semibold text-fuchsia-600">输出结果</p>
+                  <h2 class="mt-1 text-2xl font-bold text-stone-900">文字稿与 AI 总结</h2>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button data-copy-target="transcriptOutput" class="copy-btn">复制文字稿</button>
+                  <button data-copy-target="summaryOutput" class="copy-btn">复制总结</button>
+                  <button data-download-target="transcript" class="copy-btn">下载文字稿</button>
+                  <button data-download-target="summary" class="copy-btn">下载总结</button>
+                </div>
+              </div>
+
+              <div class="mt-6 grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
+                <section class="result-panel">
+                  <div class="flex items-center justify-between gap-3">
+                    <h3 class="text-lg font-bold text-stone-900">完整文字稿</h3>
+                    <span id="transcriptMeta" class="text-xs font-semibold text-stone-500">暂无结果</span>
+                  </div>
+                  <textarea id="transcriptOutput" class="result-textarea mt-4" placeholder="转录完成后，文字稿会显示在这里。"></textarea>
+                </section>
+
+                <section class="result-panel">
+                  <div class="flex items-center justify-between gap-3">
+                    <h3 class="text-lg font-bold text-stone-900">AI 总结</h3>
+                    <span id="summaryMeta" class="text-xs font-semibold text-stone-500">暂无结果</span>
+                  </div>
+                  <textarea id="summaryOutput" class="result-textarea mt-4" placeholder="总结完成后，这里会展示核心观点、话题列表和金句片段。"></textarea>
+                </section>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
+          <div class="glass-panel rounded-[32px] p-6 lg:p-7">
+            <p class="text-sm font-semibold text-fuchsia-600">快速上手</p>
+            <h2 class="mt-1 text-2xl font-bold text-stone-900">三分钟开始第一次转写</h2>
+            <div class="mt-5 grid gap-3">
+              <div class="guide-card">
+                <span>01</span>
+                <div>
+                  <h3>打开 API 设置</h3>
+                  <p>分别填写转录接口和总结接口的 Base URL、模型名和 API Key。</p>
+                </div>
+              </div>
+              <div class="guide-card">
+                <span>02</span>
+                <div>
+                  <h3>导入音频</h3>
+                  <p>优先上传本地音频文件；如果使用 URL，请确认该音频允许浏览器直接访问。</p>
+                </div>
+              </div>
+              <div class="guide-card">
+                <span>03</span>
+                <div>
+                  <h3>等待转录和总结完成</h3>
+                  <p>结果生成后可以直接复制，也可以下载为 txt 文件保存归档。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-[32px] p-6 lg:p-7">
+            <p class="text-sm font-semibold text-fuchsia-600">常见问题</p>
+            <h2 class="mt-1 text-2xl font-bold text-stone-900">正式发布版使用说明</h2>
+            <div class="mt-5 space-y-3">
+              <details class="faq-item" open>
+                <summary>为什么有些音频链接不能直接转？</summary>
+                <p>因为纯前端网页无法绕过跨域和鉴权限制。如果你拿到的是页面链接、跳转链接或者受限资源，建议先下载音频再上传。</p>
+              </details>
+              <details class="faq-item">
+                <summary>API Key 会不会被上传到你的网站服务器？</summary>
+                <p>不会。这个网页没有自建后端，配置只保存在当前浏览器的 localStorage 中，请你自行保护本机浏览器环境。</p>
+              </details>
+              <details class="faq-item">
+                <summary>适合配哪些服务？</summary>
+                <p>转录可以用 Whisper 或 OpenAI 兼容语音识别接口，总结可以用豆包或其他支持 Chat Completions 的兼容大模型服务。</p>
+              </details>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="mx-auto max-w-7xl px-6 pb-12 lg:px-10">
+        <div class="glass-panel flex flex-col gap-4 rounded-[28px] px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p class="text-sm font-semibold tracking-[0.2em] text-fuchsia-600">AUDIOSCRIBE AI</p>
+            <p class="mt-2 text-sm leading-7 text-stone-600">面向通用音频整理场景的纯前端网页工具，适合采访整理、会议纪要、课程复盘、播客整理和知识沉淀。</p>
+          </div>
+          <div class="text-sm text-stone-500">
+            <p>当前版本：正式网页版 v1</p>
+            <p class="mt-1">支持静态托管、GitHub Pages 与本地 HTML 部署</p>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <div id="settingsModal" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-card">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="text-sm font-semibold text-fuchsia-600">本地设置</p>
+            <h2 class="mt-1 text-2xl font-bold text-stone-900">API 配置</h2>
+            <p class="mt-3 text-sm leading-7 text-stone-600">所有配置仅保存在当前浏览器的 localStorage。为了兼容更多服务，这里采用 OpenAI 兼容接口表单，你可以填 OpenAI、豆包兼容网关、Groq 或其他兼容服务。</p>
+          </div>
+          <button id="closeSettingsBtn" class="rounded-full bg-stone-100 p-2 text-stone-600 transition hover:bg-stone-200">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <div class="mt-6 grid gap-5">
+          <section class="settings-section">
+            <div class="section-head">
+              <span class="material-symbols-outlined">flash_on</span>
+              <div>
+                <h3>一键预设</h3>
+                <p>可先填入常见组合，再补充你自己的 API Key。</p>
+              </div>
+            </div>
+            <div class="grid gap-3 md:grid-cols-2">
+              <button type="button" class="preset-btn" data-preset="openai_openai">
+                <strong>OpenAI 全套</strong>
+                <span>Whisper + OpenAI Chat Completions</span>
+              </button>
+              <button type="button" class="preset-btn" data-preset="openai_doubao">
+                <strong>Whisper + 豆包总结</strong>
+                <span>适合长音频整理、会议纪要和内容复盘</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="settings-section">
+            <div class="section-head">
+              <span class="material-symbols-outlined">mic_external_on</span>
+              <div>
+                <h3>语音转录服务</h3>
+                <p>默认按 OpenAI `/audio/transcriptions` 兼容接口调用。</p>
+              </div>
+            </div>
+            <div class="grid gap-4 md:grid-cols-2">
+              <label class="field"><span>Base URL</span><input id="sttBaseUrl" type="url" placeholder="https://api.openai.com/v1" /></label>
+              <label class="field"><span>模型名</span><input id="sttModel" type="text" placeholder="whisper-1" /></label>
+              <label class="field md:col-span-2"><span>API Key</span><input id="sttApiKey" type="password" placeholder="sk-..." /></label>
+            </div>
+          </section>
+
+          <section class="settings-section">
+            <div class="section-head">
+              <span class="material-symbols-outlined">psychology</span>
+              <div>
+                <h3>AI 总结服务</h3>
+                <p>默认按 OpenAI `/chat/completions` 兼容接口调用，可用于豆包等兼容服务。</p>
+              </div>
+            </div>
+            <div class="grid gap-4 md:grid-cols-2">
+              <label class="field"><span>Base URL</span><input id="llmBaseUrl" type="url" placeholder="https://ark.cn-beijing.volces.com/api/v3" /></label>
+              <label class="field"><span>模型名</span><input id="llmModel" type="text" placeholder="doubao-seed-1-6" /></label>
+              <label class="field md:col-span-2"><span>API Key</span><input id="llmApiKey" type="password" placeholder="填写你自己的 Key" /></label>
+            </div>
+          </section>
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs leading-6 text-stone-500">如果目标服务不支持跨域，浏览器会拦截请求，这属于纯前端方案的天然限制。</p>
+          <div class="flex gap-3">
+            <button id="fillPresetBtn" class="rounded-full border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-fuchsia-300 hover:text-fuchsia-600">填入推荐默认值</button>
+            <button id="saveSettingsBtn" class="primary-btn rounded-full px-5 py-2.5 text-sm font-bold text-white">保存设置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="./app.js" type="module"></script>
+  </body>
+</html>
