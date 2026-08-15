@@ -21,6 +21,7 @@ const state = {
   selectedFile: null,
   transcript: '',
   summary: '',
+  recommendation: '',
   toastTimer: null,
 };
 
@@ -40,8 +41,10 @@ const els = {
   summarizeBtn: document.getElementById('summarizeBtn'),
   transcriptOutput: document.getElementById('transcriptOutput'),
   summaryOutput: document.getElementById('summaryOutput'),
+  recommendationOutput: document.getElementById('recommendationOutput'),
   transcriptMeta: document.getElementById('transcriptMeta'),
   summaryMeta: document.getElementById('summaryMeta'),
+  recommendationMeta: document.getElementById('recommendationMeta'),
   storageState: document.getElementById('storageState'),
   statusBadge: document.getElementById('statusBadge'),
   statusText: document.getElementById('statusText'),
@@ -70,9 +73,7 @@ function savePreferences(prefs) {
 
 function showToast(message) {
   if (!els.toast) return;
-  if (state.toastTimer) {
-    clearTimeout(state.toastTimer);
-  }
+  if (state.toastTimer) clearTimeout(state.toastTimer);
   els.toast.textContent = message;
   els.toast.classList.remove('hidden');
   state.toastTimer = setTimeout(() => {
@@ -96,6 +97,7 @@ function saveResult() {
   const payload = {
     transcript: state.transcript,
     summary: state.summary,
+    recommendation: state.recommendation,
     fileName: state.selectedFile?.name || '',
     audioUrl: els.audioUrlInput.value.trim(),
     updatedAt: new Date().toISOString(),
@@ -118,8 +120,7 @@ function refreshStorageState() {
     els.storageState.textContent = '未检测到最近结果';
     return;
   }
-  const timeText = new Date(last.updatedAt).toLocaleString('zh-CN');
-  els.storageState.textContent = `最近保存：${timeText}`;
+  els.storageState.textContent = `最近保存：${new Date(last.updatedAt).toLocaleString('zh-CN')}`;
 }
 
 function renderCachedResult() {
@@ -127,13 +128,16 @@ function renderCachedResult() {
   if (!cached) return;
   state.transcript = cached.transcript || '';
   state.summary = cached.summary || '';
+  state.recommendation = cached.recommendation || '';
   els.transcriptOutput.value = state.transcript;
   els.summaryOutput.value = state.summary;
+  els.recommendationOutput.value = state.recommendation;
   if (cached.audioUrl && !els.audioUrlInput.value) {
     els.audioUrlInput.value = cached.audioUrl;
   }
   els.transcriptMeta.textContent = cached.fileName ? `来自：${cached.fileName}` : '来自最近一次缓存';
   els.summaryMeta.textContent = cached.updatedAt ? `更新于 ${new Date(cached.updatedAt).toLocaleString('zh-CN')}` : '来自最近一次缓存';
+  els.recommendationMeta.textContent = cached.recommendation ? '来自最近一次缓存' : '暂无结果';
 }
 
 function populatePreferencesForm() {
@@ -179,13 +183,13 @@ function applyPreset(presetKey) {
   els.sttModel.value = preset.sttModel;
   els.llmBaseUrl.value = preset.llmBaseUrl;
   els.llmModel.value = preset.llmModel;
-  showToast('已填入预设，请再补充你自己的 API Key。');
   log(`已应用预设：${presetKey}`);
+  showToast('已填入预设，请补充 API Key');
 }
 
 function log(message) {
   const line = document.createElement('div');
-  line.className = 'rounded-2xl bg-stone-50 px-3 py-2 text-sm text-stone-600';
+  line.className = 'rounded-2xl bg-white px-3 py-2 text-sm text-zinc-600';
   line.textContent = `${new Date().toLocaleTimeString('zh-CN', { hour12: false })} · ${message}`;
   els.logPanel.prepend(line);
 }
@@ -203,29 +207,38 @@ async function copyText(targetId) {
     return;
   }
   await navigator.clipboard.writeText(value);
-  const label = targetId === 'transcriptOutput' ? '文字稿' : '总结';
+  const labelMap = {
+    transcriptOutput: '文字稿',
+    summaryOutput: '总结',
+    recommendationOutput: '推荐',
+  };
+  const label = labelMap[targetId] || '内容';
   log(`已复制${label}。`);
   showToast(`${label}已复制到剪贴板`);
 }
 
 function downloadText(target) {
-  const isTranscript = target === 'transcript';
-  const value = isTranscript ? els.transcriptOutput.value.trim() : els.summaryOutput.value.trim();
-  if (!value) {
-    showToast(`当前还没有可下载的${isTranscript ? '文字稿' : '总结'}。`);
+  const config = {
+    transcript: { value: els.transcriptOutput.value.trim(), prefix: 'audio-transcript', label: '文字稿' },
+    summary: { value: els.summaryOutput.value.trim(), prefix: 'audio-summary', label: '总结' },
+    recommendation: { value: els.recommendationOutput.value.trim(), prefix: 'audio-recommendation', label: '推荐' },
+  }[target];
+
+  if (!config?.value) {
+    showToast(`当前还没有可下载的${config?.label || '内容'}。`);
     return;
   }
-  const blob = new Blob([value], { type: 'text/plain;charset=utf-8' });
+
+  const blob = new Blob([config.value], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  const prefix = isTranscript ? 'podscribe-transcript' : 'podscribe-summary';
   const date = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
   link.href = url;
-  link.download = `${prefix}-${date}.txt`;
+  link.download = `${config.prefix}-${date}.txt`;
   link.click();
   URL.revokeObjectURL(url);
-  log(`已下载${isTranscript ? '文字稿' : '总结'}。`);
-  showToast(`${isTranscript ? '文字稿' : '总结'}已开始下载`);
+  log(`已下载${config.label}。`);
+  showToast(`${config.label}已开始下载`);
 }
 
 async function fetchAudioAsBlob(url) {
@@ -262,23 +275,17 @@ async function transcribeWithOpenAICompatible(file) {
   form.append('model', settings.sttModel);
 
   const language = els.transcriptionLanguage.value.trim();
-  if (language) {
-    form.append('language', language);
-  }
+  if (language) form.append('language', language);
 
   const endpoint = normalizeBaseUrl(settings.sttBaseUrl, '/audio/transcriptions');
   const response = await fetch(endpoint, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${settings.sttApiKey}`,
-    },
+    headers: { Authorization: `Bearer ${settings.sttApiKey}` },
     body: form,
   });
 
   const text = await response.text();
-  if (!response.ok) {
-    throw new Error(`转录失败：${text || response.status}`);
-  }
+  if (!response.ok) throw new Error(`转录失败：${text || response.status}`);
 
   let data;
   try {
@@ -288,9 +295,7 @@ async function transcribeWithOpenAICompatible(file) {
   }
 
   const transcript = data.text || data.result || data.transcript;
-  if (!transcript) {
-    throw new Error('接口返回成功，但没有拿到文字稿字段。');
-  }
+  if (!transcript) throw new Error('接口返回成功，但没有拿到文字稿字段。');
   return transcript.trim();
 }
 
@@ -325,7 +330,36 @@ function buildSummaryPrompt(transcript) {
 ${transcript}`;
 }
 
-async function summarizeWithOpenAICompatible(transcript) {
+function buildRecommendationPrompt(transcript, summary) {
+  return `你是一名熟悉中文播客生态的内容策展编辑。请根据以下音频文字稿和摘要，给出主题相似的播客推荐。
+
+请严格按以下结构输出：
+【主题判断】
+- 用 3 条概括这段音频的核心主题、受众和内容风格
+
+【相似单集推荐】
+- 推荐 5 条可能相关的播客单集
+- 每条包含：节目名｜单集标题｜推荐理由
+- 如果你无法确认真实存在的具体单集，请明确标注“建议搜索方向”，不要伪造链接
+
+【类似播客推荐】
+- 推荐 5 档相似风格或相近主题的播客节目
+- 每条包含：节目名｜适合原因｜适合继续收听的主题方向
+
+要求：
+1. 尽量给出真实、常见、合理的中文播客推荐
+2. 如果某个具体单集无法百分百确认标题，请用“可搜索主题方向”形式表达，不要编造细节
+3. 输出必须是简体中文
+4. 推荐结果要紧扣当前音频主题，不要泛泛而谈
+
+音频摘要：
+${summary}
+
+音频文字稿：
+${transcript.slice(0, 12000)}`;
+}
+
+async function requestChatCompletion(prompt) {
   const settings = getSettings();
   if (!settings.llmApiKey || !settings.llmBaseUrl || !settings.llmModel) {
     throw new Error('请先填写完整的总结接口设置。');
@@ -342,22 +376,14 @@ async function summarizeWithOpenAICompatible(transcript) {
       model: settings.llmModel,
       temperature: 0.3,
       messages: [
-        {
-          role: 'system',
-          content: '你擅长把音频逐字稿整理成清晰、可复制、结构化的中文摘要。',
-        },
-        {
-          role: 'user',
-          content: buildSummaryPrompt(transcript),
-        },
+        { role: 'system', content: '你擅长把音频逐字稿整理成清晰、可复制、结构化的中文内容。' },
+        { role: 'user', content: prompt },
       ],
     }),
   });
 
   const raw = await response.text();
-  if (!response.ok) {
-    throw new Error(`总结失败：${raw || response.status}`);
-  }
+  if (!response.ok) throw new Error(`总结失败：${raw || response.status}`);
 
   let data;
   try {
@@ -367,20 +393,24 @@ async function summarizeWithOpenAICompatible(transcript) {
   }
 
   const content = data?.choices?.[0]?.message?.content || data?.output_text || '';
-  if (!content) {
-    throw new Error('总结接口返回成功，但没有拿到内容。');
-  }
+  if (!content) throw new Error('总结接口返回成功，但没有拿到内容。');
   return content.trim();
+}
+
+async function summarizeWithOpenAICompatible(transcript) {
+  return requestChatCompletion(buildSummaryPrompt(transcript));
+}
+
+async function recommendPodcasts(transcript, summary) {
+  return requestChatCompletion(buildRecommendationPrompt(transcript, summary));
 }
 
 async function resolveAudioInput() {
   if (state.selectedFile) return state.selectedFile;
   const url = els.audioUrlInput.value.trim();
-  if (!url) {
-    throw new Error('请先上传音频文件，或输入音频 URL。');
-  }
+  if (!url) throw new Error('请先上传音频文件，或输入音频 URL。');
   log('正在下载远程音频...');
-  return await fetchAudioAsBlob(url);
+  return fetchAudioAsBlob(url);
 }
 
 async function handleTranscribe() {
@@ -389,24 +419,32 @@ async function handleTranscribe() {
     setStatus('准备处理中...', '检查配置', 8);
     log('开始校验配置与输入。');
     const file = await resolveAudioInput();
-    setStatus('音频已就绪，开始转录。', '转录中', 32);
+    setStatus('音频已就绪，开始转录。', '转录中', 24);
     log(`已准备音频：${file.name}（${Math.round((file.size / 1024 / 1024) * 100) / 100} MB）`);
 
     const transcript = await transcribeWithOpenAICompatible(file);
     state.transcript = transcript;
     els.transcriptOutput.value = transcript;
     els.transcriptMeta.textContent = `${file.name} · ${transcript.length.toLocaleString('zh-CN')} 字符`;
-    setStatus('转录完成，正在生成总结。', '总结中', 68);
-    log('文字稿获取成功，开始调用大模型总结。');
 
+    setStatus('转录完成，正在生成总结。', '总结中', 58);
+    log('文字稿获取成功，开始调用大模型总结。');
     const summary = await summarizeWithOpenAICompatible(transcript);
     state.summary = summary;
     els.summaryOutput.value = summary;
     els.summaryMeta.textContent = `${summary.length.toLocaleString('zh-CN')} 字符`;
+
+    setStatus('总结完成，正在生成播客推荐。', '推荐中', 82);
+    log('开始基于音频主题生成相关播客推荐。');
+    const recommendation = await recommendPodcasts(transcript, summary);
+    state.recommendation = recommendation;
+    els.recommendationOutput.value = recommendation;
+    els.recommendationMeta.textContent = `${recommendation.length.toLocaleString('zh-CN')} 字符`;
+
     saveResult();
-    setStatus('已完成文字稿与总结生成。', '完成', 100);
+    setStatus('已完成文字稿、总结与推荐。', '完成', 100);
     log('本次任务完成，结果已写入 localStorage。');
-    showToast('文字稿与总结已生成');
+    showToast('文字稿、总结和推荐已生成');
   } catch (error) {
     console.error(error);
     setStatus(error.message || '处理失败，请检查日志。', '失败', 100);
@@ -419,20 +457,27 @@ async function handleSummarizeOnly() {
   try {
     persistPreferences();
     const transcript = els.transcriptOutput.value.trim();
-    if (!transcript) {
-      throw new Error('当前没有可用于总结的文字稿，请先完成转录。');
-    }
-    setStatus('正在重新总结...', '总结中', 72);
+    if (!transcript) throw new Error('当前没有可用于总结的文字稿，请先完成转录。');
+
+    setStatus('正在重新总结...', '总结中', 56);
     log('开始基于现有文字稿重新生成总结。');
     const summary = await summarizeWithOpenAICompatible(transcript);
     state.transcript = transcript;
     state.summary = summary;
     els.summaryOutput.value = summary;
     els.summaryMeta.textContent = `${summary.length.toLocaleString('zh-CN')} 字符`;
+
+    setStatus('总结完成，正在刷新播客推荐。', '推荐中', 84);
+    log('开始刷新相关播客推荐。');
+    const recommendation = await recommendPodcasts(transcript, summary);
+    state.recommendation = recommendation;
+    els.recommendationOutput.value = recommendation;
+    els.recommendationMeta.textContent = `${recommendation.length.toLocaleString('zh-CN')} 字符`;
+
     saveResult();
-    setStatus('总结已更新。', '完成', 100);
-    log('总结刷新完成。');
-    showToast('总结已刷新');
+    setStatus('总结与推荐已更新。', '完成', 100);
+    log('总结与推荐刷新完成。');
+    showToast('总结与推荐已刷新');
   } catch (error) {
     console.error(error);
     setStatus(error.message || '总结失败。', '失败', 100);
@@ -470,15 +515,18 @@ function clearCache() {
   state.selectedFile = null;
   state.transcript = '';
   state.summary = '';
+  state.recommendation = '';
   els.audioFileInput.value = '';
   els.audioUrlInput.value = '';
   els.transcriptOutput.value = '';
   els.summaryOutput.value = '';
+  els.recommendationOutput.value = '';
   els.transcriptionLanguage.value = '';
   els.summaryStyle.value = 'balanced';
   els.fileMeta.textContent = '当前未选择文件';
   els.transcriptMeta.textContent = '暂无结果';
   els.summaryMeta.textContent = '暂无结果';
+  els.recommendationMeta.textContent = '暂无结果';
   refreshStorageState();
   setStatus('缓存已清空。', '待开始', 0);
   log('已清空 localStorage 中的设置和结果。');
